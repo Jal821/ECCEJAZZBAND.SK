@@ -1,4 +1,4 @@
-import { createContext, useContext, ReactNode } from "react";
+import { createContext, useContext, useEffect, ReactNode } from "react";
 import { useLocation, Link } from "react-router-dom";
 
 export type Lang = "sk" | "en" | "de";
@@ -113,9 +113,14 @@ export const translations = {
 
 const LangContext = createContext<Lang>("sk");
 
-export const LangProvider = ({ lang, children }: { lang: Lang; children: ReactNode }) => (
-  <LangContext.Provider value={lang}>{children}</LangContext.Provider>
-);
+export const LangProvider = ({ lang, children }: { lang: Lang; children: ReactNode }) => {
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+  return <LangContext.Provider value={lang}>{children}</LangContext.Provider>;
+};
+
+const langNames: Record<Lang, string> = { sk: "Slovenčina", en: "English", de: "Deutsch" };
 
 export const useLang = () => useContext(LangContext);
 export const useT = () => translations[useContext(LangContext)];
@@ -126,8 +131,7 @@ export const LanguageSwitcher = () => {
   const current = useLang();
   const location = useLocation();
   // strip current prefix from pathname
-  let rest = location.pathname;
-  if (rest.startsWith("/en") || rest.startsWith("/de")) rest = rest.slice(3) || "/";
+  const rest = location.pathname.replace(/^\/(en|de)(?=\/|$)/, "") || "/";
   const langs: Lang[] = ["sk", "en", "de"];
   return (
     <div className="flex items-center gap-1 rounded-full border border-primary-glow/30 bg-background-deep/60 backdrop-blur-md px-1.5 py-1 shadow-[var(--shadow-soft)]">
@@ -138,6 +142,9 @@ export const LanguageSwitcher = () => {
           <Link
             key={l}
             to={to}
+            hrefLang={l}
+            aria-label={langNames[l]}
+            aria-current={active ? "page" : undefined}
             className={`px-2.5 py-1 rounded-full font-display text-spaced uppercase text-xs transition-colors ${
               active ? "bg-primary/40 text-primary-glow" : "text-foreground hover:bg-primary/20"
             }`}

@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { Music, ExternalLink, Disc3, Headphones } from "lucide-react";
 import logo from "@/assets/logo.webp";
 import pavolBodnar from "@/assets/pavol-bodnar.webp";
@@ -6,36 +5,30 @@ import stanislavPaluch from "@/assets/stanislav-paluch.webp";
 import jurajGriglak from "@/assets/juraj-griglak.webp";
 import elenaBodnarova from "@/assets/elena-bodnarova.webp";
 import peterSolarik from "@/assets/peter-solarik.webp";
-import { supabase } from "@/integrations/supabase/client";
+import { events as allEvents } from "@/data/events";
 import { useT, LanguageSwitcher } from "@/lib/i18n";
 
 type RoleKey = "klavír" | "husle" | "kontrabas" | "spev" | "bicie";
 
-const members: Array<{ name: string; role: RoleKey; img: string; position?: string; nameParts?: string[] }> = [
-  { name: "Pavol Bodnár", role: "klavír", img: pavolBodnar, position: "20% center" },
+const members: Array<{ name: string; role: RoleKey; img: string; position?: string; nameParts?: string[]; url?: string }> = [
+  { name: "Pavol Bodnár", role: "klavír", img: pavolBodnar, position: "20% center", url: "https://pavolbodnar.com/" },
   { name: "Stanislav Palúch", role: "husle", img: stanislavPaluch },
-  { name: "Juraj Griglák", role: "kontrabas", img: jurajGriglak },
+  { name: "Juraj Griglák", role: "kontrabas", img: jurajGriglak, url: "https://www.jurajgriglak.net/" },
   { name: "Mária Elena Bodnárová", role: "spev", img: elenaBodnarova, position: "center top", nameParts: ["Mária Elena", "Bodnárová"] },
   { name: "Peter Solárik", role: "bicie", img: peterSolarik },
 ];
 
-type EventRow = {
-  id: string;
-  event_date: string;
-  event_time: string;
-  city: string;
-  venue: string;
-};
+const events = [...allEvents].sort((a, b) => a.date.localeCompare(b.date));
 
 const formatDate = (iso: string) => {
   const [y, m, d] = iso.split("-");
   return `${d}. ${m}. ${y}`;
 };
 
-const MountainBadge = ({ size = 80 }: { size?: number }) => (
+const MountainBadge = ({ size = 80, alt = "Ecce Jazz Band logo" }: { size?: number; alt?: string }) => (
   <img
     src={logo}
-    alt="Ecce Jazz Band logo"
+    alt={alt}
     width={size}
     height={size}
     className="shrink-0 object-contain"
@@ -45,15 +38,6 @@ const MountainBadge = ({ size = 80 }: { size?: number }) => (
 
 const Index = () => {
   const t = useT();
-  const [events, setEvents] = useState<EventRow[]>([]);
-
-  useEffect(() => {
-    supabase
-      .from("events")
-      .select("*")
-      .order("event_date", { ascending: true })
-      .then(({ data }) => setEvents(data ?? []));
-  }, []);
 
   return (
     <div id="top" className="min-h-screen poster-bg text-foreground overflow-x-hidden">
@@ -68,7 +52,7 @@ const Index = () => {
         <nav className="relative max-w-6xl mx-auto px-6 pt-8 flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
             <MountainBadge size={96} />
-            <span className="font-display text-spaced text-sm uppercase">​</span>
+            <span aria-hidden="true" className="font-display text-spaced text-sm uppercase">​</span>
           </div>
           <ul className="order-3 md:order-none w-full md:w-auto flex items-center justify-between md:justify-start gap-0 md:gap-2 font-display uppercase tracking-[0.06em] md:tracking-[0.32em] text-[11px] md:text-base font-semibold rounded-full border-0 md:border md:border-primary-glow/30 bg-transparent md:bg-background-deep/60 backdrop-blur-md px-3 md:px-2 py-1.5 shadow-none md:shadow-[var(--shadow-soft)]">
             {[
@@ -92,7 +76,7 @@ const Index = () => {
         </nav>
 
         <div className="relative max-w-6xl mx-auto px-6 pt-24 pb-32 text-center bg-inherit">
-          <p className="font-display italic text-primary-glow mb-6 tracking-widest text-sm uppercase">
+          <p aria-hidden="true" className="font-display italic text-primary-glow mb-6 tracking-widest text-sm uppercase">
             &nbsp;
           </p>
           <h1 className="text-spaced text-5xl sm:text-7xl md:text-8xl leading-[1.05] text-center border-secondary border-solid shadow opacity-100 rounded-full bg-inherit border-0 font-extrabold font-serif mx-2 my-6 p-3 sm:mx-12 sm:my-12 sm:p-5">
@@ -181,18 +165,31 @@ const Index = () => {
                 <div className="overflow-hidden rounded-[1.5rem] aspect-[3/5] bg-[hsl(var(--background-deep))] shadow-[var(--shadow-portrait)] mb-3 -skew-x-[14deg] transform-gpu ring-1 ring-primary-glow/40 mx-auto w-full">
                   <img
                     src={m.img}
-                    alt={`${m.name} — ${m.role}`}
+                    alt={`${m.name} — ${t.members.roles[m.role]}`}
                     width={512}
                     height={768}
                     loading="lazy"
-                    style={{ objectPosition: (m as any).position ?? "top" }}
+                    style={{ objectPosition: m.position ?? "top" }}
                     className="w-full h-full object-cover skew-x-[14deg] scale-110 hover:scale-[1.18] transition-transform duration-700"
                   />
                 </div>
                 <p className="font-display text-spaced uppercase text-sm leading-tight">
-                  {((m as any).nameParts ?? m.name.split(" ")).map((part: string, i: number) => (
-                    <span key={i} className="block text-center">{part}</span>
-                  ))}
+                  {m.url ? (
+                    <a
+                      href={m.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block hover:text-primary-glow transition-colors"
+                    >
+                      {(m.nameParts ?? m.name.split(" ")).map((part, i) => (
+                        <span key={i} className="block text-center">{part}</span>
+                      ))}
+                    </a>
+                  ) : (
+                    (m.nameParts ?? m.name.split(" ")).map((part, i) => (
+                      <span key={i} className="block text-center">{part}</span>
+                    ))
+                  )}
                 </p>
                 <p className="font-display italic text-sm md:text-base text-muted-foreground mt-2">{t.members.roles[m.role]}</p>
               </li>
@@ -217,15 +214,15 @@ const Index = () => {
             <ul className="divide-y divide-border/60 border-y border-border/60">
               {events.map((e) => (
                 <li
-                  key={e.id}
+                  key={`${e.date}-${e.time}-${e.city}`}
                   className="grid grid-cols-1 md:grid-cols-[180px_1fr_auto] gap-2 md:gap-8 items-baseline py-6 px-2 hover:bg-card/40 transition-colors"
                 >
-                  <span className="font-display italic text-primary-glow text-lg">{formatDate(e.event_date)}</span>
+                  <span className="font-display italic text-primary-glow text-lg">{formatDate(e.date)}</span>
                   <div>
                     <p className="font-display text-spaced uppercase text-xl">{e.city}</p>
                     <p className="font-body text-sm text-muted-foreground mt-1">{e.venue}</p>
                   </div>
-                  <span className="font-display text-spaced uppercase text-sm text-foreground/80">{e.event_time}</span>
+                  <span className="font-display text-spaced uppercase text-sm text-foreground/80">{e.time}</span>
                 </li>
               ))}
             </ul>
@@ -254,16 +251,14 @@ const Index = () => {
       <footer className="border-t border-border/50 py-14 bg-popover">
         <div className="max-w-6xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <MountainBadge size={48} />
+            <MountainBadge size={48} alt="" />
             <div>
               <p className="font-display text-spaced uppercase text-sm">Ecce Jazz Band</p>
               <p className="font-display italic text-xs text-muted-foreground">{t.footer.tagline}</p>
             </div>
           </div>
           <a
-            href="https://www.eccejazzband.sk"
-            target="_blank"
-            rel="noreferrer"
+            href="/"
             className="font-display italic hover:text-primary-glow transition-colors"
           >
             www.eccejazzband.sk
